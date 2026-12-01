@@ -554,6 +554,7 @@ def main() -> None:
         snapshot = attach_narrative(snapshot)
     except Exception as exc:
         print(f"narrativa non generata ({type(exc).__name__})")
+    snapshot = _compact_public_snapshot(snapshot)
     PUBLIC_SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
     PUBLIC_SNAPSHOT.write_text(json.dumps(snapshot), encoding="utf-8")
     DATA_SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
@@ -564,6 +565,18 @@ def main() -> None:
     print(f"pubblicato {PUBLIC_SNAPSHOT}")
     print(f"pubblicato {DATA_SNAPSHOT}")
     print(f"macroGlobal {snapshot.get('macroGlobal', {}).get('available')}")
+
+
+def _compact_public_snapshot(snapshot: dict) -> dict:
+    """Shorten daily returns. Six decimals keep the analysis screens accurate."""
+    daily = snapshot.get("daily")
+    if not isinstance(daily, dict):
+        return snapshot
+    for key, values in daily.items():
+        if not isinstance(values, list) or not values or not isinstance(values[0], float):
+            continue
+        daily[key] = [None if item is None else round(float(item), 6) for item in values]
+    return snapshot
 
 
 def _with_macro_global(snapshot: dict) -> dict:
@@ -582,12 +595,15 @@ def _with_macro_global(snapshot: dict) -> dict:
         regime["label"] = reading["regime"].get("label")
         regime["plain"] = reading["regime"].get("plain")
         pillars = reading.get("pillars") or {}
+        regime["asOf"] = reading.get("asOf") or regime.get("asOf")
         regime["drivers"] = [
             {
                 "title": name,
                 "key": key,
                 "light": "rosso" if (pillars.get(key) or 0) > 0.6 and key in {"inflation", "stress", "policy"} else "verde" if (pillars.get(key) or 0) > 0.2 and key == "growth" else "giallo",
-                "text": f"Punteggio {pillars.get(key):.2f}." if pillars.get(key) is not None else "Dato mancante.",
+                "text": f"Punteggio {pillars.get(key):.2f}.",
+                "asOf": reading.get("asOf"),
+                "frequency": "mensile",
             }
             for key, name in (
                 ("growth", "Crescita"),
@@ -596,6 +612,7 @@ def _with_macro_global(snapshot: dict) -> dict:
                 ("liquidity", "Liquidità"),
                 ("stress", "Stress"),
             )
+            if pillars.get(key) is not None
         ]
         weights = reading.get("weights") or {}
         if weights:
