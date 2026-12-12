@@ -88,14 +88,23 @@ def fetch_fred(series_id: str, refresh: bool = False) -> pd.Series | None:
     return series[~series.index.duplicated(keep="last")]
 
 
+def fetch_yahoo_daily(ticker: str, refresh: bool = False) -> pd.Series | None:
+    """Daily adjusted close. The panel samples the Friday week itself."""
+    return _fetch_yahoo(ticker, "1d", refresh)
+
+
 def fetch_yahoo_monthly(ticker: str, refresh: bool = False) -> pd.Series | None:
+    return _fetch_yahoo(ticker, "1mo", refresh)
+
+
+def _fetch_yahoo(ticker: str, interval: str, refresh: bool = False) -> pd.Series | None:
     CACHE.mkdir(parents=True, exist_ok=True)
     safe = ticker.replace("^", "_").replace("=", "_")
-    dest = CACHE / f"yahoo_{safe}.json"
+    dest = CACHE / f"yahoo_{interval}_{safe}.json"
     if refresh or not dest.is_file():
         url = (
             "https://query1.finance.yahoo.com/v8/finance/chart/"
-            f"{urllib.parse.quote(ticker)}?period1=0&period2=2000000000&interval=1mo"
+            f"{urllib.parse.quote(ticker)}?period1=0&period2=2000000000&interval={interval}"
         )
         if not _curl(url, dest):
             return None

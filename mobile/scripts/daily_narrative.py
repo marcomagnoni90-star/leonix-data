@@ -564,7 +564,7 @@ def template_narrative(inputs: dict) -> dict:
     it_story = " ".join(part for part in (
         f"Alla chiusura del {when_it} i prezzi che osserviamo dicono questo: {line('it')}." if line("it") else "",
         f"Il modello legge «{label}». {plain}".strip(),
-        f"I punteggi mensili, non le percentuali dei prezzi, sono {score_line('it')}." if score_line("it") else "",
+        f"I punteggi settimanali, non le percentuali dei prezzi, sono {score_line('it')}." if score_line("it") else "",
         f"L'inflazione ufficiale pubblicata è {inflation_line('it')}.",
         f"Il tono delle notizie è {_fmt(sent, 2, 'it')}." if sent is not None else "",
         f"L'umore degli investitori è {_fmt(mood, 2, 'it')}." if mood is not None else "",
@@ -573,32 +573,32 @@ def template_narrative(inputs: dict) -> dict:
     en_story = " ".join(part for part in (
         f"At the close of {when_en} the prices we follow say this: {line('en')}." if line("en") else "",
         f"The model reads “{label}”. {plain}".strip(),
-        f"The monthly scores, which are not price percentages, are {score_line('en')}." if score_line("en") else "",
+        f"The weekly scores, which are not price percentages, are {score_line('en')}." if score_line("en") else "",
         f"The latest official inflation is {inflation_line('en')}.",
         f"The news tone is {_fmt(sent, 2, 'en')}." if sent is not None else "",
         f"Investor mood is {_fmt(mood, 2, 'en')}." if mood is not None else "",
         f"Euro/dollar {_fmt(eurusd['level'], 2, 'en')}, gold {_fmt(gold['level'], 1, 'en')}, Brent {_fmt(brent['level'], 1, 'en')}." if eurusd and gold and brent else "",
     ) if part)
     watch_it = [
-        {"text": "La prossima lettura mensile del modello arriva a fine mese. Fino ad allora i punteggi restano quelli dell'ultimo mese chiuso."},
+        {"text": "La prossima lettura settimanale del modello arriva venerdì. Fino ad allora i punteggi restano quelli dell'ultimo venerdì chiuso."},
         {"text": "Inflazione: si usa solo il dato ufficiale già pubblicato, senza stimare il mese in corso."},
         {"text": "Il tono delle notizie descrive i titoli del giorno. Non entra nei pesi del portafoglio."},
     ]
     watch_en = [
-        {"text": "The next monthly model reading comes at month-end. Until then the scores stay those of the last closed month."},
+        {"text": "The next weekly model reading comes on Friday. Until then the scores stay those of the last closed Friday."},
         {"text": "Inflation uses only the official print already published. The current month is not estimated."},
         {"text": "The news tone describes the day's headlines. It does not change the portfolio weights."},
     ]
     week = spx.get("weekly") if spx else None
     if lang_up := (week is not None and week >= 0):
-        title_it = "Settimana in rialzo, con il modello ancora fermo sulla lettura mensile"
-        title_en = "An up week, while the model stays on its monthly reading"
+        title_it = "Settimana in rialzo, con il modello sulla lettura settimanale"
+        title_en = "An up week, with the model on its weekly reading"
     else:
-        title_it = "Settimana in calo, con il modello ancora fermo sulla lettura mensile"
-        title_en = "A down week, while the model stays on its monthly reading"
+        title_it = "Settimana in calo, con il modello sulla lettura settimanale"
+        title_en = "A down week, with the model on its weekly reading"
     if week is None:
-        title_it = "Chiusura del giorno, con il modello ancora fermo sulla lettura mensile"
-        title_en = "The day's close, with the model still on its monthly reading"
+        title_it = "Chiusura del giorno, con il modello sulla lettura settimanale"
+        title_en = "The day's close, with the model on its weekly reading"
     _ = lang_up
     return {
         "source": "template",

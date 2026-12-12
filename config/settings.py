@@ -177,15 +177,6 @@ REGIME_CONSTRAINTS = {
     "Panic": {"top_n": 4, "max_weight": 0.45, "cash_floor": 0.12, "equity_floor": 0.00},
 }
 
-IBKR_HOST = os.getenv("IBKR_HOST", "127.0.0.1")
-IBKR_PORT = int(os.getenv("IBKR_PORT", "7497"))
-IBKR_CLIENT_ID = int(os.getenv("IBKR_CLIENT_ID", "11"))
-
-IBKR_ASSET_MAP = {
-    asset: {"symbol": asset, "sec_type": "STK", "exchange": "SMART", "currency": "USD"}
-    for asset in ASSETS
-}
-
 def get_fred_api_key(required: bool = False) -> str | None:
     api_key = os.getenv("FRED_API_KEY")
     if required and not api_key:

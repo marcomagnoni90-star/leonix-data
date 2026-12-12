@@ -1,7 +1,7 @@
-"""Monthly backtest of the global macro weights.
+"""Weekly backtest of the global macro weights.
 
-The position held in month t uses the regime dated t-1, so the month's own
-return is not an input. Cash yields zero. Cost is 10 bp one-way.
+The position held in week t uses the regime dated the previous Friday, so
+that week's own return is not an input. Cash yields zero. Cost is 10 bp one-way.
 """
 
 from __future__ import annotations
@@ -13,12 +13,12 @@ from config.macro_global import ALLOCATION, ONE_WAY_COST
 
 
 def month_end_prices(prices: dict[str, pd.Series]) -> pd.DataFrame:
+    """Friday closes. The name stays so older callers keep working."""
     frames = []
     for ticker, series in prices.items():
-        monthly = series.resample("ME").last().dropna()
-        monthly.index = monthly.index.to_period("M").to_timestamp("M")
-        monthly.name = ticker
-        frames.append(monthly)
+        weekly = series.resample("W-FRI").last().dropna()
+        weekly.name = ticker
+        frames.append(weekly)
     if not frames:
         return pd.DataFrame()
     return pd.concat(frames, axis=1).sort_index()
@@ -56,23 +56,22 @@ def run_backtest(panel: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFrame:
 def performance(returns: pd.Series) -> dict[str, float | None]:
     clean = pd.to_numeric(returns, errors="coerce").dropna()
     if len(clean) < 3:
-        return {"cagr": None, "vol": None, "max_drawdown": None, "sharpe": None, "calmar": None, "months": int(len(clean))}
+        return {"cagr": None, "vol": None, "max_drawdown": None, "sharpe": None, "calmar": None, "weeks": int(len(clean))}
     wealth = (1.0 + clean).cumprod()
-    years = len(clean) / 12.0
+    years = len(clean) / 52.0
     cagr = float(wealth.iloc[-1] ** (1.0 / years) - 1.0) if years > 0 and wealth.iloc[-1] > 0 else None
-    vol = float(clean.std(ddof=1) * np.sqrt(12.0))
+    vol = float(clean.std(ddof=1) * np.sqrt(52.0))
     peak = wealth.cummax()
     drawdown = wealth / peak - 1.0
     max_dd = float(drawdown.min())
-    sharpe = float(clean.mean() / clean.std(ddof=1) * np.sqrt(12.0)) if clean.std(ddof=1) > 0 else None
+    sharpe = float(clean.mean() / clean.std(ddof=1) * np.sqrt(52.0)) if clean.std(ddof=1) > 0 else None
     calmar = float(cagr / abs(max_dd)) if cagr is not None and max_dd < 0 else None
-    return {"cagr": cagr, "vol": vol, "max_drawdown": max_dd, "sharpe": sharpe, "calmar": calmar, "months": int(len(clean))}
+    return {"cagr": cagr, "vol": vol, "max_drawdown": max_dd, "sharpe": sharpe, "calmar": calmar, "weeks": int(len(clean))}
 
 
 def buy_and_hold(prices: pd.Series) -> pd.Series:
-    monthly = prices.resample("ME").last().dropna()
-    monthly.index = monthly.index.to_period("M").to_timestamp("M")
-    return monthly.pct_change()
+    weekly = prices.resample("W-FRI").last().dropna()
+    return weekly.pct_change()
 
 
 def fixed_mix(prices: pd.DataFrame, weights: dict[str, float]) -> pd.Series:

@@ -1,4 +1,4 @@
-"""Build the monthly, point-in-time panel and the latest reading."""
+"""Build the weekly, point-in-time panel and the latest Friday reading."""
 
 from __future__ import annotations
 
@@ -10,9 +10,11 @@ from config.macro_global import HEALTH_WEIGHTS, PRICE_CAP
 from regime_engine.macro_global.allocate import apply_region_tilt, apply_risk_off, base_weights
 from regime_engine.macro_global.catalog import SPECS, YAHOO_EQUITY, SeriesSpec
 from regime_engine.macro_global.classify import REGIME_LABELS, classify_regime, regime_text
-from regime_engine.macro_global.fetch import fetch_fred, fetch_world_bank_gdp, fetch_yahoo_monthly
+from regime_engine.macro_global.fetch import fetch_fred, fetch_world_bank_gdp, fetch_yahoo_daily
 from regime_engine.macro_global.official import LAST_NOTES, load_official
 from regime_engine.macro_global.scoring import (
+    DIFF_WEEKS,
+    YOY_WEEKS,
     fixed_scale_components,
     hold_last,
     is_policy_rate,
@@ -36,22 +38,15 @@ POLICY_INFLATION = {
     "CN": ("CN_CPI",),
 }
 
-STALE_MONTHS = 18
+# Eighteen months, in weeks.
+STALE_WEEKS = 78
 
 
-def _closed_month(now: datetime | None = None) -> pd.Timestamp:
-    """Last month that has already ended. A print dated in the future is not used."""
+def _closed_week(now: datetime | None = None) -> pd.Timestamp:
+    """Last Friday that has already arrived. A later Friday is not used."""
     now = now or datetime.now(timezone.utc)
     today = pd.Timestamp(now.date())
-    month_end = today.to_period("M").to_timestamp("M")
-    if today < month_end:
-        return (today.to_period("M") - 1).to_timestamp("M")
-    return month_end
-
-
-def _asof_month(now: datetime | None = None) -> pd.Timestamp:
-    now = now or datetime.now(timezone.utc)
-    return pd.Timestamp(now.date()).to_period("M").to_timestamp("M")
+    return today - pd.Timedelta(days=(today.weekday() - 4) % 7)
 
 
 def load_raw(refresh: bool = False) -> tuple[dict[str, pd.Series], list[dict]]:
@@ -62,7 +57,7 @@ def load_raw(refresh: bool = False) -> tuple[dict[str, pd.Series], list[dict]]:
     """
     raw: dict[str, pd.Series] = load_official(refresh=refresh)
     report: list[dict] = []
-    cutoff = _asof_month() - pd.DateOffset(months=STALE_MONTHS)
+    cutoff = _closed_week() - pd.Timedelta(weeks=STALE_WEEKS)
     for spec in SPECS:
         if spec.fred_id:
             fred = fetch_fred(spec.fred_id, refresh=refresh)
@@ -112,7 +107,7 @@ def load_raw(refresh: bool = False) -> tuple[dict[str, pd.Series], list[dict]]:
         })
     yahoo: dict[str, pd.Series] = {}
     for region, ticker in YAHOO_EQUITY.items():
-        series = fetch_yahoo_monthly(ticker, refresh=refresh)
+        series = fetch_yahoo_daily(ticker, refresh=refresh)
         if series is None or series.empty:
             report.append({"id": ticker, "region": region, "pillar": "market", "status": "missing", "last": None, "license": "Yahoo chart, internal backtest only"})
             continue
@@ -124,7 +119,7 @@ def load_raw(refresh: bool = False) -> tuple[dict[str, pd.Series], list[dict]]:
             "name": f"{ticker} adjusted close",
             "source": "Yahoo Finance chart API",
             "license": "Not a commercial market-data licence. Internal backtest only.",
-            "frequency": "monthly",
+            "frequency": "daily",
             "lag_months": 0,
             "status": "ok",
             "last": series.index.max().date().isoformat(),
@@ -144,7 +139,7 @@ def inflation_percent(bundle: dict) -> dict[str, pd.Series]:
             series = bundle["fred"].get(series_id)
             if spec is None or series is None:
                 continue
-            published = publish(series, spec.lag_months)
+            published = publish(series, spec.lag_months, spec.frequency)
             level = transform(published, spec.transform)
             if spec.transform == "yoy":
                 level = level * 100.0
@@ -155,14 +150,14 @@ def inflation_percent(bundle: dict) -> dict[str, pd.Series]:
 
 def series_components(spec: SeriesSpec, series: pd.Series, inflation_pp: pd.Series | None = None) -> pd.DataFrame:
     """Score one series the same way the panel does."""
-    published = publish(series, spec.lag_months)
+    published = publish(series, spec.lag_months, spec.frequency)
     limit = stale_limit(spec.frequency)
     if is_policy_rate(spec.series_id):
         frame = policy_stance_components(hold_last(published, limit), inflation_pp, spec.sign)
     elif spec.series_id == "USA_INV":
         frame = fixed_scale_components(hold_last(published, limit), spec.sign, 1.0)
     else:
-        frame = variable_components(published, spec.transform, spec.sign, hold_months=limit)
+        frame = variable_components(published, spec.transform, spec.sign, hold_weeks=limit)
     frame["raw"] = hold_last(published, limit)
     return frame
 
@@ -170,7 +165,7 @@ def series_components(spec: SeriesSpec, series: pd.Series, inflation_pp: pd.Seri
 def _components(spec: SeriesSpec, series: pd.Series, inflation_pp: pd.Series | None = None) -> tuple[pd.Series, pd.Series]:
     frame = series_components(spec, series, inflation_pp)
     level = pd.to_numeric(frame["level"], errors="coerce")
-    impulse = spec.sign * rolling_z(level.diff(6))
+    impulse = spec.sign * rolling_z(level.diff(DIFF_WEEKS))
     return frame["score"], impulse
 
 
@@ -190,11 +185,10 @@ def build_scores(bundle: dict) -> dict[str, pd.DataFrame]:
             impulse.name = spec.series_id
             impulses.setdefault(spec.region, []).append(impulse)
     for region, price in bundle["yahoo"].items():
-        monthly = price.resample("ME").last().dropna()
-        monthly.index = monthly.index.to_period("M").to_timestamp("M")
-        momentum = rolling_z(monthly.pct_change(12))
-        peak = monthly.rolling(12, min_periods=6).max()
-        drawdown = monthly / peak - 1.0
+        weekly = price.resample("W-FRI").last().dropna()
+        momentum = rolling_z(weekly.pct_change(YOY_WEEKS))
+        peak = weekly.rolling(YOY_WEEKS, min_periods=DIFF_WEEKS).max()
+        drawdown = weekly / peak - 1.0
         stress = -rolling_z(drawdown)
         momentum.name = f"{region}_MOM"
         stress.name = f"{region}_DD"
@@ -235,7 +229,7 @@ def _pillar_series(frame: pd.DataFrame) -> pd.Series:
 
 
 def assemble(bundle: dict, through: pd.Timestamp | None = None) -> pd.DataFrame:
-    """One row per month with global regime, regional health and weights."""
+    """One row per closed Friday with global regime, regional health and weights."""
     pieces = build_scores(bundle)
     regions = ("USA", "EZ", "UK", "CH", "JP", "CN", "EM", "GLOBAL")
     pillars = ("growth", "inflation", "policy", "liquidity", "stress")
@@ -271,7 +265,7 @@ def assemble(bundle: dict, through: pd.Timestamp | None = None) -> pd.DataFrame:
     index = health_frame.index if not health_frame.empty else pd.DatetimeIndex([])
     rows = []
     for date in index:
-        limit = _closed_month() if through is None else pd.Timestamp(through)
+        limit = _closed_week() if through is None else pd.Timestamp(through)
         if date < pd.Timestamp("2005-01-31") or date > limit:
             continue
         growth = _blend(_at(pillar_scores, "GLOBAL_growth", date), _mix(pillar_scores, "growth", date, gdp))

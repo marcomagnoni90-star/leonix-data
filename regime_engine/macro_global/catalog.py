@@ -98,7 +98,7 @@ def _build() -> list[SeriesSpec]:
             name="Long rate minus 3-month rate",
             source=OECD_SRC,
             license=OECD,
-            frequency="monthly",
+            frequency="daily" if region == "USA" else "monthly",
             lag_months=0,
             transform="level",
             sign=-1,

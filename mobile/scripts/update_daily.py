@@ -603,7 +603,7 @@ def _with_macro_global(snapshot: dict) -> dict:
                 "light": "rosso" if (pillars.get(key) or 0) > 0.6 and key in {"inflation", "stress", "policy"} else "verde" if (pillars.get(key) or 0) > 0.2 and key == "growth" else "giallo",
                 "text": f"Punteggio {pillars.get(key):.2f}.",
                 "asOf": reading.get("asOf"),
-                "frequency": "mensile",
+                "frequency": "settimanale",
             }
             for key, name in (
                 ("growth", "Crescita"),

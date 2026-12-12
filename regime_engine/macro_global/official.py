@@ -12,6 +12,12 @@ import pandas as pd
 from regime_engine.macro_global.catalog import EM_OECD, OECD_VARS, REGION_OECD
 from regime_engine.macro_global.fetch import CACHE, _curl
 
+def _native(values: pd.Series) -> pd.Series:
+    """Keep the source dates. Daily and weekly series are sampled on Friday later."""
+    clean = pd.to_numeric(values, errors="coerce").dropna().sort_index()
+    return clean[~clean.index.duplicated(keep="last")]
+
+
 def _month_end(values: pd.Series) -> pd.Series:
     clean = pd.to_numeric(values, errors="coerce").dropna().sort_index()
     clean = clean[~clean.index.duplicated(keep="last")]
@@ -269,7 +275,7 @@ def _h15_slopes(refresh: bool) -> dict[str, pd.Series]:
         if left not in data.columns or right not in data.columns:
             continue
         spread = pd.to_numeric(data[left], errors="coerce") - pd.to_numeric(data[right], errors="coerce")
-        series = _month_end(pd.Series(spread.to_numpy(), index=pd.DatetimeIndex(data["date"])))
+        series = _native(pd.Series(spread.to_numpy(), index=pd.DatetimeIndex(data["date"])))
         if series is not None and not series.empty:
             out[name] = series
     slope = out.get("USA_SLOPE")
@@ -298,7 +304,7 @@ def _h41(refresh: bool) -> pd.Series | None:
     value_col = "RESPPA_N.WW" if "RESPPA_N.WW" in data.columns else codes[1]
     data[date_col] = pd.to_datetime(data[date_col], errors="coerce")
     series = pd.Series(pd.to_numeric(data[value_col], errors="coerce").to_numpy(), index=pd.DatetimeIndex(data[date_col]))
-    return _month_end(series)
+    return _native(series)
 
 
 def _h6_m2(refresh: bool) -> pd.Series | None:
@@ -343,7 +349,7 @@ def _nfci(refresh: bool) -> pd.Series | None:
     date_col = frame.columns[0]
     frame[date_col] = pd.to_datetime(frame[date_col], errors="coerce")
     series = pd.Series(pd.to_numeric(frame["NFCI"], errors="coerce").to_numpy(), index=pd.DatetimeIndex(frame[date_col]))
-    return _month_end(series)
+    return _native(series)
 
 
 def _bis_dollar(refresh: bool) -> pd.Series | None:
@@ -373,7 +379,7 @@ def _ecb(path: str, dest_name: str, refresh: bool) -> pd.Series | None:
         return None
     index = pd.to_datetime(frame["TIME_PERIOD"], errors="coerce")
     series = pd.Series(pd.to_numeric(frame["OBS_VALUE"], errors="coerce").to_numpy(), index=index)
-    return _month_end(series)
+    return _native(series)
 
 
 def _treasury_breakeven(refresh: bool) -> pd.Series | None:
@@ -417,7 +423,7 @@ def _treasury_breakeven(refresh: bool) -> pd.Series | None:
     left = nominal.set_index(date_col_n)[nominal_col]
     right = real.set_index(date_col_r)[real_col]
     spread = pd.to_numeric(left, errors="coerce").sub(pd.to_numeric(right, errors="coerce"))
-    return _month_end(spread)
+    return _native(spread)
 
 
 def _fx_usd(refresh: bool) -> dict[str, pd.Series]:
