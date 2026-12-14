@@ -145,7 +145,7 @@ def _build() -> list[SeriesSpec]:
         _s(series_id="GL_CLI_G20", region="GLOBAL", pillar="growth", name="G20 CLI", source=OECD_SRC, license=OECD, frequency="monthly", lag_months=2, transform="level", sign=1),
         _s(series_id="GL_KOR_IP", region="GLOBAL", pillar="growth", name="Korea manufacturing production", source=OECD_SRC, license=OECD, frequency="monthly", lag_months=2, transform="yoy", sign=1),
         _s(series_id="GL_KOR_EX", region="GLOBAL", pillar="growth", name="Korea exports, USD", source=OECD_SRC, license=OECD, frequency="monthly", lag_months=2, transform="yoy", sign=1),
-        _s(series_id="GL_DOLLAR", region="GLOBAL", pillar="stress", name="US real broad dollar", source="BIS effective exchange rates", license="BIS terms, free with attribution", frequency="monthly", lag_months=1, transform="yoy", sign=1, fred_id="DTWEXBGS"),
+        _s(series_id="GL_DOLLAR", region="GLOBAL", pillar="stress", name="US broad dollar index", source="Federal Reserve broad dollar, FRED DTWEXBGS. BIS effective rate only when that series does not answer", license="DTWEXBGS is US government public domain. The BIS fallback is free with attribution.", frequency="monthly", lag_months=1, transform="yoy", sign=1, fred_id="DTWEXBGS"),
     ])
     refreshed = []
     for spec in specs:
@@ -198,7 +198,7 @@ EXCLUDED = [
     {"id": "LRHUTTTTEZM156S", "reason": "Serie OCSE su FRED ferma. Sostituita dalla disoccupazione EA20 nel KEI OCSE."},
     {"id": "NETLIQ_US", "reason": "WALCL è disponibile (H.4.1). Il conto del Tesoro e l'ON RRP non sono nello stesso file pubblico scaricabile qui, quindi la liquidità netta non viene costruita con zeri al posto dei dati mancanti."},
     {"id": "PCEPILFE", "reason": "Il PCE core è BEA/FRED. Senza CSV FRED e senza chiave BEA non c'è un file pubblico usato in questo run. Resta l'alias FRED se la chiave c'è."},
-    {"id": "ALFRED", "reason": "Il CSV ALFRED sullo stesso host di FRED non risponde da questa rete (HTTP/2 chiuso). Il backtest è point-in-time solo tramite i lag di pubblicazione, non tramite vintage."},
+    {"id": "ALFRED", "reason": "Il CSV ALFRED sullo stesso host di FRED non risponde da questa rete (HTTP/2 chiuso). Si usano dati rivisti con ritardo di pubblicazione, non vintage."},
     {"id": "EZ_CLI / CH_CLI / GL_CLI", "reason": "Nel KEI OCSE il CLI mensile c'è per USA, Giappone, Cina, G20 e diversi emergenti. Non c'è per l'area euro EA20, la Svizzera e l'aggregato OECD. Non è stato sostituito con un'altra serie."},
     {"id": "CN_IP", "reason": "Il KEI OCSE per la Cina ha la produzione delle costruzioni, non la produzione manifatturiera. Le costruzioni non sono state usate al posto dell'industria. Restano CLI, prezzi, export e tassi."},
 ]

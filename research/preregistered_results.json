@@ -1,0 +1,495 @@
+{
+  "showPerformance": false,
+  "model_oos_sharpe": 0.8166268201640202,
+  "balanced_oos_sharpe": 0.8489235296788968,
+  "model_oos_sharpe_common_weeks": 0.8166268201640202,
+  "balanced_oos_sharpe_common_weeks": 0.8489235296788968,
+  "common_oos_weeks": 519,
+  "windows": {
+    "in_sample": {
+      "macro": {
+        "cagr": 0.06602521707273934,
+        "volatility": 0.08989474066622402,
+        "maxDrawdown": -0.19884074471760615,
+        "sharpe": 0.7566056140902891,
+        "ret2022": null,
+        "worstYear": {
+          "year": 2008,
+          "return": -0.059676165648746116
+        },
+        "turnoverAnn": 1.2299245188001855,
+        "costAnn": 0.0012299245188001854,
+        "regimeChangesPerYear": 3.5704225352112675,
+        "weeks": 568
+      },
+      "spy": {
+        "cagr": 0.07545909941529438,
+        "volatility": 0.18282250287878157,
+        "maxDrawdown": -0.5461302366839267,
+        "sharpe": 0.49073514229134596,
+        "ret2022": null,
+        "worstYear": {
+          "year": 2008,
+          "return": -0.3940398734132924
+        },
+        "turnoverAnn": 0.0,
+        "costAnn": 0.0,
+        "regimeChangesPerYear": 0.0,
+        "weeks": 568
+      },
+      "balanced": {
+        "cagr": 0.06608423043403477,
+        "volatility": 0.11400718206110443,
+        "maxDrawdown": -0.34801881618027797,
+        "sharpe": 0.6196143044392856,
+        "ret2022": null,
+        "worstYear": {
+          "year": 2008,
+          "return": -0.23078797222139902
+        },
+        "turnoverAnn": 0.23074237550923185,
+        "costAnn": 0.00023074237550923184,
+        "regimeChangesPerYear": 0.0,
+        "weeks": 568
+      }
+    },
+    "out_of_sample": {
+      "macro": {
+        "cagr": 0.07525231838537949,
+        "volatility": 0.09438678328398216,
+        "maxDrawdown": -0.16320369894246256,
+        "sharpe": 0.8166268201640202,
+        "ret2022": -0.11307600720035038,
+        "worstYear": {
+          "year": 2022,
+          "return": -0.11307600720035038
+        },
+        "turnoverAnn": 1.0384150450957839,
+        "costAnn": 0.0010384150450957837,
+        "regimeChangesPerYear": 3.10597302504817,
+        "weeks": 519
+      },
+      "spy": {
+        "cagr": 0.13922964608497734,
+        "volatility": 0.17437071534937865,
+        "maxDrawdown": -0.3182896670886901,
+        "sharpe": 0.8363257850630614,
+        "ret2022": -0.1817537326689994,
+        "worstYear": {
+          "year": 2022,
+          "return": -0.1817537326689994
+        },
+        "turnoverAnn": 0.0,
+        "costAnn": 0.0,
+        "regimeChangesPerYear": 0.0,
+        "weeks": 519
+      },
+      "balanced": {
+        "cagr": 0.09242960243155385,
+        "volatility": 0.11156888344394233,
+        "maxDrawdown": -0.21305538525105083,
+        "sharpe": 0.8489235296788968,
+        "ret2022": -0.1572801611786656,
+        "worstYear": {
+          "year": 2022,
+          "return": -0.1572801611786656
+        },
+        "turnoverAnn": 0.21079786964112127,
+        "costAnn": 0.00021079786964112128,
+        "regimeChangesPerYear": 0.0,
+        "weeks": 519
+      }
+    }
+  },
+  "hysteresis_oos": {
+    "cagr": 0.0816114908442378,
+    "vol": 0.09545776730716864,
+    "max_drawdown": -0.16862125951064633,
+    "sharpe": 0.8703381673740541,
+    "calmar": 0.48399289081982605,
+    "weeks": 519,
+    "ret_2022": -0.1070336525331319,
+    "worst_year": {
+      "year": 2022,
+      "return": -0.1070336525331319
+    },
+    "turnover_ann": 0.6681323521730713,
+    "cost_ann": 0.0006681323521730713,
+    "regime_changes_per_year": 1.903660886319846,
+    "regime_changes": 19
+  },
+  "sensitivity": [
+    {
+      "name": "all",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.030828516377649325,
+      "oos_equity_mean": 0.5142024611874088,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "all",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.05009633911368015,
+      "oos_equity_mean": 0.5083783927926563,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "stress_recession",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.015414258188824663,
+      "oos_equity_mean": 0.5152197989704161,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "stress_recession",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.01348747591522158,
+      "oos_equity_mean": 0.510864635435241,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "growth_recession",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.0038535645472061657,
+      "oos_equity_mean": 0.511392346358888,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "growth_recession",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.0038535645472061657,
+      "oos_equity_mean": 0.5133742218352453,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "stress_with_growth",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.0019267822736030828,
+      "oos_equity_mean": 0.5134286696690293,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "stress_with_growth",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.0019267822736030828,
+      "oos_equity_mean": 0.5120654647179345,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "stagflation_growth",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.0019267822736030828,
+      "oos_equity_mean": 0.5119509367320931,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "stagflation_growth",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.009633911368015413,
+      "oos_equity_mean": 0.5138391833602242,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "stagflation_inflation",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "stagflation_inflation",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "recovery_impulse",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "recovery_impulse",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.02697495183044316,
+      "oos_equity_mean": 0.5122399540731335,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "recovery_growth",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.01348747591522158,
+      "oos_equity_mean": 0.5125097035914379,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "recovery_growth",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "recovery_inflation",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "recovery_inflation",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "recovery_stress",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "recovery_stress",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "slowdown_impulse",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "slowdown_impulse",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "slowdown_growth",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "slowdown_growth",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "reflation_inflation",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.0019267822736030828,
+      "oos_equity_mean": 0.5135545727190942,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "reflation_inflation",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.019267822736030827,
+      "oos_equity_mean": 0.5088973626021549,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "reflation_liquidity",
+      "delta": 0.1,
+      "oos_share_regime_differs": 0.0,
+      "oos_equity_mean": 0.5127794531097425,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    },
+    {
+      "name": "reflation_liquidity",
+      "delta": -0.1,
+      "oos_share_regime_differs": 0.0019267822736030828,
+      "oos_equity_mean": 0.5135362062904058,
+      "oos_equity_max": 0.6800000000000002,
+      "latest_date": "2026-12-11",
+      "latest_regime": "Expansion",
+      "latest_equity": 0.68
+    }
+  ],
+  "baseline_oos_equity_mean": 0.5127794531097425,
+  "baseline_oos_equity_max": 0.6800000000000002,
+  "baseline_latest_regime": "Expansion",
+  "baseline_latest_equity": 0.68,
+  "baseline_latest_date": "2026-12-11",
+  "equal_volatility": {
+    "rebalance": "settimanale, ogni venerd\u00ec, 10 punti base one-way, USD",
+    "note": "Il peso \u00e8 quello che eguaglia la volatilit\u00e0 annualizzata netta del libro indicato, sulla stessa finestra. Non sostituisce il 60/40 preregistrato.",
+    "model_out_of_sample": {
+      "book": {
+        "cagr": 0.07525231838537949,
+        "vol": 0.09438678328398216,
+        "sharpe": 0.8166268201640202,
+        "max_drawdown": -0.16320369894246256,
+        "ret_2022": -0.11307600720035038,
+        "turnover_ann": 1.0384150450957839,
+        "weeks": 519
+      },
+      "static": {
+        "rebalance": "weekly Friday",
+        "spy": 0.4820359945297241,
+        "agg": 0.5179640054702759,
+        "targetVolatility": 0.09438678328398216,
+        "matchedVolatility": 0.09438678597130029,
+        "volatilityGap": 2.6873181319109207e-09,
+        "cagr": 0.07808108426383287,
+        "sharpe": 0.8443149337043453,
+        "maxDrawdown": -0.1936702079669188,
+        "ret2022": -0.15101165593081,
+        "turnoverAnn": 0.219245377644119,
+        "costAnn": 0.000219245377644119,
+        "weeks": 519,
+        "volatility": 0.09438678597130029
+      }
+    },
+    "hysteresis_2w_out_of_sample": {
+      "book": {
+        "cagr": 0.0816114908442378,
+        "vol": 0.09545776730716864,
+        "sharpe": 0.8703381673740541,
+        "max_drawdown": -0.16862125951064633,
+        "ret_2022": -0.1070336525331319,
+        "turnover_ann": 0.6681323521730713,
+        "weeks": 519
+      },
+      "static": {
+        "rebalance": "weekly Friday",
+        "spy": 0.48961591720581055,
+        "agg": 0.5103840827941895,
+        "targetVolatility": 0.09545776730716864,
+        "matchedVolatility": 0.09545777461319521,
+        "volatilityGap": 7.306026575393254e-09,
+        "cagr": 0.0790098541736044,
+        "sharpe": 0.8449458356579672,
+        "maxDrawdown": -0.19428761601961586,
+        "ret2022": -0.15140093952115807,
+        "turnoverAnn": 0.21943707921846775,
+        "costAnn": 0.00021943707921846773,
+        "weeks": 519,
+        "volatility": 0.09545777461319521
+      }
+    },
+    "hysteresis_2w_in_sample": {
+      "book": {
+        "cagr": 0.05352109869309363,
+        "vol": 0.09164146374508893,
+        "sharpe": 0.6151128541384938,
+        "max_drawdown": -0.23024588115019795,
+        "ret_2022": null,
+        "turnover_ann": 1.0441794576768233,
+        "cost_ann": 0.0010441794576768234,
+        "regime_changes_per_year": 2.8380281690140845,
+        "weeks": 568
+      },
+      "static": {
+        "rebalance": "weekly Friday",
+        "spy": 0.45925986766815186,
+        "agg": 0.5407401323318481,
+        "targetVolatility": 0.09164146374508893,
+        "matchedVolatility": 0.09164146405020697,
+        "volatilityGap": 3.051180419433308e-10,
+        "cagr": 0.06149868882559062,
+        "sharpe": 0.6983900496946907,
+        "maxDrawdown": -0.26293913256241097,
+        "ret2022": null,
+        "turnoverAnn": 0.23869352418578604,
+        "costAnn": 0.00023869352418578609,
+        "weeks": 568,
+        "volatility": 0.09164146405020697
+      }
+    }
+  }
+}

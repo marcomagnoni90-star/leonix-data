@@ -4,7 +4,7 @@ import pandas as pd
 
 from regime_engine.macro_global.allocate import apply_region_tilt, apply_risk_off, base_weights
 from regime_engine.macro_global.classify import classify_regime
-from regime_engine.macro_global.panel import _closed_week, gdp_weights
+from regime_engine.macro_global.panel import _closed_week, gdp_asof, gdp_weights
 from regime_engine.macro_global.scoring import hold_last, policy_stance_components, publish, rolling_z, variable_score
 from config.macro_global import EQUITY_CEILING, EQUITY_SLEEVES
 
@@ -26,6 +26,35 @@ def test_publication_lag_hides_the_current_print():
     assert published.iloc[0] == 1
     assert published.index[0] > index[0]
     assert published.index[0].weekday() == 4
+
+
+def test_monthly_print_waits_for_its_publication_friday():
+    index = pd.date_range("2020-01-31", periods=3, freq="ME")
+    series = pd.Series([10.0, 20.0, 30.0], index=index)
+    published = publish(series, lag_months=1, frequency="monthly")
+    assert pd.Timestamp("2020-02-28") not in published.index
+    assert published.loc[pd.Timestamp("2020-03-06")] == 10.0
+    assert published.index[0].weekday() == 4
+
+
+def test_gdp_weight_uses_the_previous_year():
+    bundle = {
+        "gdp_by_year": {
+            2018: {"USA": 0.7, "EZ": 0.3},
+            2022: {"USA": 0.4, "EZ": 0.6},
+        }
+    }
+    early = gdp_asof(bundle, pd.Timestamp("2020-06-05"))
+    late = gdp_asof(bundle, pd.Timestamp("2024-01-05"))
+    assert early["USA"] == 0.7
+    assert late["USA"] == 0.4
+
+
+def test_classifier_thresholds_stay_where_they_were_written():
+    assert classify_regime(0.1, 0.51, 0.0, 0.0, 0.0) == "Reflation"
+    assert classify_regime(0.1, 0.51, 0.0, -0.21, 0.0) == "Stagflation"
+    assert classify_regime(-0.1, 0.0, 0.0, 0.0, -0.46) == "Slowdown"
+    assert classify_regime(0.2, 0.0, 1.26, 0.0, 0.0) == "Recession"
 
 
 def test_closed_week_is_the_last_friday():

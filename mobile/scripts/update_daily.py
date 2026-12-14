@@ -554,6 +554,10 @@ def main() -> None:
         snapshot = attach_narrative(snapshot)
     except Exception as exc:
         print(f"narrativa non generata ({type(exc).__name__})")
+    backtest_path = ROOT / "mobile" / "src" / "data" / "macro_backtest.json"
+    if backtest_path.is_file():
+        backtest = json.loads(backtest_path.read_text(encoding="utf-8"))
+        snapshot["backtest"] = {"showPerformance": bool(backtest.get("showPerformance"))}
     snapshot = _compact_public_snapshot(snapshot)
     PUBLIC_SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
     PUBLIC_SNAPSHOT.write_text(json.dumps(snapshot), encoding="utf-8")

@@ -1,4 +1,7 @@
-"""Build the weekly, point-in-time panel and the latest Friday reading."""
+"""Build the weekly panel and the latest Friday reading.
+
+The series are revised prints, delayed by their publication lag. They are not vintage files.
+"""
 
 from __future__ import annotations
 
@@ -42,6 +45,15 @@ POLICY_INFLATION = {
 STALE_WEEKS = 78
 
 
+def _license_for(source: str, fallback: str) -> str:
+    """Use the terms of the file that actually answered, not the template row."""
+    if source.startswith(("BLS", "Federal Reserve", "FRED ")):
+        return "US government public domain"
+    if source.startswith("Eurostat") or source.startswith("ECB") or "BCE" in source:
+        return "ECB or Eurostat, free reuse with attribution"
+    return fallback
+
+
 def _closed_week(now: datetime | None = None) -> pd.Timestamp:
     """Last Friday that has already arrived. A later Friday is not used."""
     now = now or datetime.now(timezone.utc)
@@ -82,7 +94,7 @@ def load_raw(refresh: bool = False) -> tuple[dict[str, pd.Series], list[dict]]:
                 "pillar": spec.pillar,
                 "name": spec.name,
                 "source": source,
-                "license": spec.license,
+                "license": _license_for(source, spec.license),
                 "frequency": spec.frequency,
                 "lag_months": spec.lag_months,
                 "status": "missing",
@@ -97,7 +109,7 @@ def load_raw(refresh: bool = False) -> tuple[dict[str, pd.Series], list[dict]]:
             "pillar": spec.pillar,
             "name": spec.name,
             "source": source,
-            "license": spec.license,
+            "license": _license_for(source, spec.license),
             "frequency": spec.frequency,
             "lag_months": spec.lag_months,
             "status": status,
@@ -228,7 +240,7 @@ def _pillar_series(frame: pd.DataFrame) -> pd.Series:
     return out
 
 
-def assemble(bundle: dict, through: pd.Timestamp | None = None) -> pd.DataFrame:
+def assemble(bundle: dict, through: pd.Timestamp | None = None, classify_global=None, classify_region=None) -> pd.DataFrame:
     """One row per closed Friday with global regime, regional health and weights."""
     pieces = build_scores(bundle)
     regions = ("USA", "EZ", "UK", "CH", "JP", "CN", "EM", "GLOBAL")
@@ -268,16 +280,17 @@ def assemble(bundle: dict, through: pd.Timestamp | None = None) -> pd.DataFrame:
         limit = _closed_week() if through is None else pd.Timestamp(through)
         if date < pd.Timestamp("2005-01-31") or date > limit:
             continue
+        gdp = gdp_asof(bundle, date)
         growth = _blend(_at(pillar_scores, "GLOBAL_growth", date), _mix(pillar_scores, "growth", date, gdp))
         inflation = _blend(_at(pillar_scores, "GLOBAL_inflation", date), _mix(pillar_scores, "inflation", date, gdp))
         stress = _blend(_at(pillar_scores, "GLOBAL_stress", date), _mix(pillar_scores, "stress", date, gdp))
         liquidity = _blend(_at(pillar_scores, "GLOBAL_liquidity", date), _mix(pillar_scores, "liquidity", date, gdp))
         imp = _blend(_at(impulse, "GLOBAL", date), _mix_impulse(impulse, date, gdp))
-        code = classify_regime(growth, inflation, stress, liquidity, imp)
+        code = (classify_global or classify_regime)(growth, inflation, stress, liquidity, imp)
         region_scores = {region: _at_frame(health_frame, region, date) for region in ("USA", "EZ", "UK", "CH", "JP", "CN", "EM")}
         region_regimes = {}
         for region in region_scores:
-            region_regimes[region] = classify_regime(
+            region_regimes[region] = (classify_region or classify_regime)(
                 _at(pillar_scores, f"{region}_growth", date),
                 _at(pillar_scores, f"{region}_inflation", date),
                 _at(pillar_scores, f"{region}_stress", date),
@@ -285,7 +298,7 @@ def assemble(bundle: dict, through: pd.Timestamp | None = None) -> pd.DataFrame:
                 _at(impulse, region, date),
             )
         weights = apply_region_tilt(base_weights(code), region_scores)
-        weights = apply_risk_off(weights, region_regimes, gdp)
+        weights = apply_risk_off(weights, region_regimes, gdp_asof(bundle, date))
         row = {
             "date": date,
             "regime": code,
@@ -299,6 +312,7 @@ def assemble(bundle: dict, through: pd.Timestamp | None = None) -> pd.DataFrame:
         for region, score in region_scores.items():
             row[f"health_{region}"] = score
             row[f"regime_{region}"] = region_regimes[region]
+            row[f"{region}_impulse"] = _at(impulse, region, date)
             for pillar in pillars:
                 row[f"{region}_{pillar}"] = _at(pillar_scores, f"{region}_{pillar}", date)
         row.update(weights)
@@ -361,6 +375,25 @@ def _mix_impulse(impulse: dict[str, pd.Series], date: pd.Timestamp, gdp: dict[st
 REGION_KEYS = {"USA", "EZ", "UK", "CH", "JP", "CN", "EM"}
 
 
+def gdp_asof(bundle: dict, date: pd.Timestamp) -> dict[str, float]:
+    """GDP shares of the previous calendar year, or the latest year already published then.
+
+    A date in 2024 uses 2023. If 2023 is missing, the newest earlier year is used.
+    A single latest cross-section is the fallback when no history was downloaded.
+    """
+    by_year = bundle.get("gdp_by_year") or {}
+    if by_year:
+        target = int(pd.Timestamp(date).year) - 1
+        years = sorted(int(year) for year in by_year if int(year) <= target)
+        if years:
+            chosen = by_year[years[-1]]
+            if chosen and set(map(str, chosen)).issubset(REGION_KEYS):
+                total = sum(float(value) for value in chosen.values())
+                return {str(code): float(value) / total for code, value in chosen.items()} if total else {}
+            return gdp_weights(chosen)
+    return gdp_weights(bundle.get("gdp") or {})
+
+
 def gdp_weights(raw: dict[str, float]) -> dict[str, float]:
     """Map World Bank codes onto the model regions.
 
@@ -403,6 +436,10 @@ def gdp_weights(raw: dict[str, float]) -> dict[str, float]:
 
 def latest_reading(refresh: bool = False) -> dict:
     bundle = load_raw(refresh=refresh)
+    from regime_engine.macro_global.fetch import fetch_world_bank_gdp_history
+
+    history = fetch_world_bank_gdp_history()
+    bundle["gdp_by_year"] = {year: gdp_weights(raw) for year, raw in history.items()}
     gdp_raw = fetch_world_bank_gdp()
     bundle["gdp"] = gdp_weights(gdp_raw)
     panel = assemble(bundle)

@@ -126,6 +126,42 @@ def _fetch_yahoo(ticker: str, interval: str, refresh: bool = False) -> pd.Series
     return series[~series.index.duplicated(keep="last")]
 
 
+def _world_bank_rows(payload: object) -> list:
+    if isinstance(payload, list) and len(payload) > 1 and isinstance(payload[1], list):
+        return payload[1]
+    return []
+
+
+def fetch_world_bank_gdp_history() -> dict[int, dict[str, float]]:
+    """Nominal GDP by calendar year. Empty when the API does not answer.
+
+    The caller applies a one-year lag. This function does not shift the years.
+    """
+    codes = "US;XC;GB;CH;JP;CN;BR;IN;ID;MX;TR;ZA"
+    dest = CACHE / "world_bank_gdp_history.json"
+    url = (
+        "https://api.worldbank.org/v2/country/"
+        f"{codes}/indicator/NY.GDP.MKTP.CD?format=json&date=1995:2025&per_page=2000"
+    )
+    if not _curl(url, dest, timeout=40):
+        return {}
+    try:
+        payload = json.loads(dest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    out: dict[int, dict[str, float]] = {}
+    for row in _world_bank_rows(payload):
+        value = row.get("value")
+        year_text = str(row.get("date") or "")
+        if value is None or not year_text.isdigit():
+            continue
+        code = row.get("countryiso3code") or (row.get("country") or {}).get("id")
+        if not code:
+            continue
+        out.setdefault(int(year_text), {})[str(code)] = float(value)
+    return out
+
+
 def fetch_world_bank_gdp() -> dict[str, float]:
     """Latest nominal GDP in current USD. Empty dict if the API does not answer."""
     codes = "US;XC;GB;CH;JP;CN;BR;IN;ID;MX;TR;ZA;1W"

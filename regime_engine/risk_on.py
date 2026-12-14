@@ -44,7 +44,7 @@ def _f(obs: dict, key: str) -> float | None:
 
 
 def trend_observations(spy: pd.Series | None) -> dict:
-    """Point-in-time trend facts from a close series. Missing history stays None."""
+    """Trend facts from closes already known on that date. Missing history stays None."""
     if spy is None or len(spy) == 0:
         return {"above_ma200": None, "spy_6m": None, "spy_12m": None, "spy_drawdown": None}
     series = pd.to_numeric(spy, errors="coerce").dropna()

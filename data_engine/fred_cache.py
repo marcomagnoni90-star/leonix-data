@@ -1,6 +1,6 @@
 """Offline FRED cache.
 
-Point-in-time mode indexes each vintage by the day it was first published.
+The publication-lag cache indexes each vintage by the day it was first published.
 A revised ``*_latest.csv`` value is never copied onto an earlier date.
 Daily series without an ALFRED file are lagged by one business day.
 """
@@ -65,7 +65,7 @@ def load_point_in_time_series(series_id: str, cache_dir: Path | None = None) -> 
 
 
 def load_revised_series(series_id: str, cache_dir: Path | None = None) -> pd.Series:
-    """Latest vintage indexed by the observation date. This is not point-in-time."""
+    """Latest vintage indexed by the observation date. This is not a publication-lag series."""
     cache_dir = Path(cache_dir) if cache_dir is not None else FRED_CACHE_DIR
     latest = cache_dir / f"{series_id}_latest.csv"
     if not latest.is_file():

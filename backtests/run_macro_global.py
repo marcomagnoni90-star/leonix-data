@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Point-in-time backtest of the global macro regime. Writes artifacts only."""
+"""Weekly backtest of the global macro regime. Writes artifacts only.
+
+Uses revised data delayed by the publication lag, not a vintage archive.
+"""
 
 from __future__ import annotations
 
@@ -14,9 +17,8 @@ import pandas as pd
 
 from regime_engine.macro_global.backtest import buy_and_hold, fixed_mix, month_end_prices, performance, run_backtest
 from regime_engine.macro_global.catalog import EXCLUDED
-from regime_engine.macro_global.fetch import fetch_yahoo_monthly
+from regime_engine.macro_global.fetch import fetch_world_bank_gdp, fetch_world_bank_gdp_history, fetch_yahoo_daily
 from regime_engine.macro_global.panel import assemble, gdp_weights, latest_reading, load_raw
-from regime_engine.macro_global.fetch import fetch_world_bank_gdp
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = Path("/opt/cursor/artifacts")
@@ -51,17 +53,75 @@ def _month_end_strategy() -> pd.Series:
     return monthly.pct_change().dropna()
 
 
+def _num(value):
+    if value is None or pd.isna(value):
+        return None
+    return float(value)
+
+
+def _pack(row: dict) -> dict:
+    return {
+        "cagr": _num(row.get("cagr")),
+        "volatility": _num(row.get("vol")),
+        "maxDrawdown": _num(row.get("max_drawdown")),
+        "sharpe": _num(row.get("sharpe")),
+        "weeks": None if row.get("weeks") is None or pd.isna(row.get("weeks")) else int(row.get("weeks")),
+        "regimeChanges": None if row.get("regime_changes") is None or pd.isna(row.get("regime_changes")) else int(row.get("regime_changes")),
+    }
+
+
+def _write_app_backtest(table: pd.DataFrame, samples: list[dict], books: dict) -> None:
+    """Numbers the app shows. This file is not results_v3."""
+    windows = {
+        "full": {},
+        "in_sample": {},
+        "out_of_sample": {},
+    }
+    names = {"macro_globale": "macro", "spy": "spy", "sessanta_quaranta": "balanced"}
+    for book, key in names.items():
+        if book in table.index:
+            windows["full"][key] = _pack(table.loc[book].to_dict())
+    sample_key = {"in_sample_2006_2018": "in_sample", "out_of_sample_2019_2026": "out_of_sample"}
+    for row in samples:
+        window = sample_key.get(row.get("sample"))
+        key = names.get(row.get("book"))
+        if window and key:
+            windows[window][key] = _pack(row)
+    curve = pd.DataFrame({
+        name: _wealth(books[src])
+        for name, src in (("macro", "macro_globale"), ("spy", "spy"), ("balanced", "sessanta_quaranta"))
+        if src in books
+    }).dropna(how="any")
+    if not curve.empty:
+        curve = curve.div(curve.iloc[0]) * 100.0
+    payload = {
+        "frequency": "W-FRI",
+        "costBp": 10,
+        "rule": "Il rendimento di un venerdì usa i pesi del venerdì precedente.",
+        "inSample": {"start": "2006-01-31", "end": "2018-12-31"},
+        "outOfSample": {"start": "2019-01-31", "end": "2026-12-31"},
+        "windows": windows,
+        "dates": [stamp.date().isoformat() for stamp in curve.index] if not curve.empty else [],
+        "macro": [round(float(value), 2) for value in curve["macro"]] if "macro" in curve else [],
+        "spy": [round(float(value), 2) for value in curve["spy"]] if "spy" in curve else [],
+        "balanced": [round(float(value), 2) for value in curve["balanced"]] if "balanced" in curve else [],
+    }
+    dest = ROOT / "mobile" / "src" / "data" / "macro_backtest.json"
+    dest.write_text(json.dumps(payload), encoding="utf-8")
+    (ARTIFACTS / "macro_backtest.json").write_text(dest.read_text(encoding="utf-8"), encoding="utf-8")
+
+
 def main() -> None:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     bundle = load_raw(refresh=False)
-    raw_gdp = fetch_world_bank_gdp()
-    weights = gdp_weights(raw_gdp)
-    bundle["gdp"] = weights
+    history = fetch_world_bank_gdp_history()
+    bundle["gdp_by_year"] = {year: gdp_weights(raw) for year, raw in history.items()}
+    bundle["gdp"] = gdp_weights(fetch_world_bank_gdp())
     panel = assemble(bundle)
     tickers = ["SPY", "EFA", "VGK", "EWJ", "FXI", "EEM", "TLT", "TIP", "GLD", "LQD", "DBC", "ACWI"]
     prices = {}
     for ticker in tickers:
-        series = fetch_yahoo_monthly(ticker, refresh=False)
+        series = fetch_yahoo_daily(ticker, refresh=False)
         if series is not None:
             prices[ticker] = series
     price_frame = month_end_prices(prices)
@@ -70,6 +130,8 @@ def main() -> None:
         raise SystemExit("backtest vuoto")
 
     books = {"macro_globale": result["net"]}
+    if "SPY" in prices:
+        books["spy"] = buy_and_hold(prices["SPY"]).reindex(result.index)
     old = _month_end_strategy()
     common = result.index.intersection(old.index)
     books["modello_attuale"] = old.reindex(common)
@@ -95,7 +157,7 @@ def main() -> None:
             stats["turnover"] = float(result["turnover"].mean())
             stats["regime_changes"] = int((result["regime"] != result["regime"].shift()).sum() - 1)
         rows.append(stats)
-        if name in {"macro_globale", "modello_attuale", "sessanta_quaranta"} and len(overlap) > 12:
+        if name in {"macro_globale", "spy", "sessanta_quaranta", "modello_attuale"} and len(overlap) > 12:
             common_stats = performance(series.reindex(overlap).dropna())
             common_stats["book"] = f"{name}_comune"
             common_stats["window"] = "comune"
@@ -114,7 +176,7 @@ def main() -> None:
         ("in_sample_2006_2018", "2006-01-31", "2018-12-31"),
         ("out_of_sample_2019_2026", "2019-01-31", "2026-12-31"),
     ):
-        for name in ("macro_globale", "modello_attuale", "sessanta_quaranta", "acwi"):
+        for name in ("macro_globale", "spy", "sessanta_quaranta", "modello_attuale", "acwi"):
             if name not in books:
                 continue
             series = books[name]
@@ -125,6 +187,7 @@ def main() -> None:
             if name == "macro_globale":
                 part = result.loc[(result.index >= start) & (result.index <= end)]
                 stats["turnover"] = float(part["turnover"].mean()) if len(part) else None
+                stats["regime_changes"] = int((part["regime"] != part["regime"].shift()).sum() - 1) if len(part) else None
             samples.append(stats)
     pd.DataFrame(samples).to_csv(ARTIFACTS / "macro_global_oos.csv", index=False)
 
@@ -148,7 +211,9 @@ def main() -> None:
     lines = [
         "# Backtest modello macro globale",
         "",
-        "Fatti del calcolo. Cash a rendimento zero. Costo 10 bp one-way. Il rendimento del mese usa il regime del mese precedente.",
+        "Fatti del calcolo. Griglia W-FRI. Cash a rendimento zero. Costo 10 bp one-way. Il rendimento della settimana usa i pesi del venerdì precedente.",
+        "In-sample: 2006-01-31 – 2018-12-31. Out-of-sample: 2019-01-31 – 2026-12-31. Le soglie del classificatore non sono state ristimate.",
+        "I pesi PIL sono quelli della Banca Mondiale dell'anno precedente.",
         "Il criterio usa la finestra comune tra modello nuovo, modello attuale e 60/40.",
         "Lo Sharpe sottrae un tasso privo di rischio pari a zero, come nella Run 3.",
         "Il modello attuale è la curva `strategy` di `results_v3/equity_curves.csv`, riportata a fine mese.",
@@ -159,12 +224,12 @@ def main() -> None:
         "",
         reason,
         "",
-        "| Libro | CAGR | Vol | Max DD | Sharpe | Calmar | Turnover | Cambi regime | Mesi |",
+        "| Libro | CAGR | Vol | Max DD | Sharpe | Calmar | Turnover | Cambi regime | Settimane |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for name, row in table.iterrows():
         lines.append(
-            "| {name} | {cagr} | {vol} | {dd} | {sharpe} | {calmar} | {turn} | {changes} | {months} |".format(
+            "| {name} | {cagr} | {vol} | {dd} | {sharpe} | {calmar} | {turn} | {changes} | {weeks} |".format(
                 name=name,
                 cagr=_fmt(row.get("cagr"), pct=True),
                 vol=_fmt(row.get("vol"), pct=True),
@@ -173,9 +238,10 @@ def main() -> None:
                 calmar=_fmt(row.get("calmar")),
                 turn=_fmt(row.get("turnover"), pct=True),
                 changes="" if pd.isna(row.get("regime_changes")) else str(int(row.get("regime_changes"))),
-                months="" if pd.isna(row.get("months")) else str(int(row.get("months"))),
+                weeks="" if pd.isna(row.get("weeks")) else str(int(row.get("weeks"))),
             )
         )
+    _write_app_backtest(table, samples, books)
     reading = latest_reading(refresh=False)
     lines.extend(["", "## Lettura più recente", "", "```json", json.dumps({k: reading[k] for k in reading if k != "series"}, indent=2, ensure_ascii=False), "```"])
     (ARTIFACTS / "macro_global_backtest.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -217,7 +283,7 @@ def main() -> None:
     sources.extend(["", "## Escluse", ""])
     for item in EXCLUDED:
         sources.append(f"- `{item['id']}`: {item['reason']}")
-    sources.extend(["", "## Pesi PIL", "", "```json", json.dumps(weights, indent=2), "```", ""])
+    sources.extend(["", "## Pesi PIL dell'ultimo anno scaricato", "", "```json", json.dumps(bundle.get("gdp") or {}, indent=2), "```", ""])
     text = "\n".join(sources) + "\n"
     (ARTIFACTS / "SOURCES.md").write_text(text, encoding="utf-8")
     data_doc = ROOT / "data" / "SOURCES.md"
