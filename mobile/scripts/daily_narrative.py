@@ -404,7 +404,10 @@ def validate_narrative(narrative: dict, inputs: dict) -> list[str]:
         for url in urls_in(blob):
             if url.rstrip(".,") not in known_urls:
                 problems.append(f"{lang}: link non presente negli input")
-    advice = re.compile(r"\b(compra|vendi|acquista|buy|sell|should buy|should sell)\b", re.I)
+    advice = re.compile(
+        r"\b(compra|vendi|acquista|buy|sell|should buy|should sell|ribilancia ora|entra ora|esci ora|buy now|sell now)\b",
+        re.I,
+    )
     if advice.search(json.dumps(narrative, ensure_ascii=False)):
         problems.append("il testo contiene un consiglio di acquisto o vendita")
     return problems
@@ -668,7 +671,8 @@ def _prompt(inputs: dict) -> str:
         "temi (5-8 oggetti con theme, sentence, links), mercati (lista di name e text), "
         "da_tenere_docchio (esattamente 3 oggetti con text). "
         "links ha label e url. "
-        "Italiano semplice e inglese semplice. Nessun consiglio di acquisto o vendita, nessun 'compra' o 'vendi'. "
+        "Italiano semplice e inglese semplice. Nessun consiglio di acquisto o vendita, nessun 'compra', 'vendi', "
+        "'entra ora', 'esci ora' o 'ribilancia ora'. "
         "Ogni numero del testo deve essere un numero già presente nel JSON di input, arrotondato. "
         "Ogni url deve essere uno degli url di input. Non inventare date, percentuali o link. "
         "Il punteggio di inflazione del modello non è la percentuale dei prezzi al consumo.\n"
