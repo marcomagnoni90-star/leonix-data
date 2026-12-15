@@ -35,8 +35,10 @@ def test_public_snapshot_drops_yahoo_prices_and_backtest():
     blob = json.dumps(reduced).lower()
     assert reduced["meta"]["public"] is True
     assert reduced["meta"]["equityCurveMd5"] is None
-    for key in ("equityMonthly", "prices", "daily", "periods", "regimesMonthly", "focusPeriods", "backtest"):
+    for key in ("equityMonthly", "prices", "daily", "periods", "regimesMonthly", "focusPeriods"):
         assert key not in reduced
+    assert reduced["backtest"]["sharpe"] == 0.8
+    assert "prices" not in reduced["backtest"]
     assert "yahoo" not in blob
     assert reduced["macroGlobal"]["weights"]["equity"] == 0.68
     assert reduced["macroGlobal"]["series"] == [{"id": "WALCL", "source": "FRED"}]

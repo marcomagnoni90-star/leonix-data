@@ -53,6 +53,6 @@ Queste righe non facevano parte del testo scritto prima dei numeri. Restano fuor
 
 (c) L'unico vero out-of-sample è il periodo live dal 12 dicembre 2026, data in cui il modello settimanale è stato fissato. Il backtest si ferma all'11 dicembre 2026.
 
-(d) `showPerformance` si può riaprire solo con almeno 12 mesi di dati live, e solo se lo Sharpe netto del modello in quel periodo live sta sopra il 60/40 e sopra il mix statico SPY/AGG di pari volatilità. Fino ad allora resta falso.
+(d) La sezione di confronto è sempre visibile: la visibilità non dipende dall'esito. I criteri sul periodo live restano il metro di giudizio, non un interruttore. Un vantaggio si può dichiarare solo con almeno 12 mesi di dati live e solo se lo Sharpe netto del modello in quel periodo sta sopra il 60/40, sopra lo SPY buy and hold e sopra il mix statico SPY/AGG di pari volatilità.
 
 (e) La variante con conferma a due settimane è stata calcolata a posteriori. Non entra nel modello. Si può adottare solo come nuovo run preregistrato, valutato sul periodo live.

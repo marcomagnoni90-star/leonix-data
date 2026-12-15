@@ -1,8 +1,7 @@
 """Riduce lo snapshot per il repository pubblico.
 
-Il file pubblico tiene regime, pilastri e pesi didattici.
-Non tiene curva, prezzi ETF, momentum o drawdown di ETF,
-né metriche di backtest calcolate su prezzi Yahoo.
+Il file pubblico tiene regime, pilastri, pesi didattici e il blocco backtest
+aggregato (indici e metriche). Non tiene prezzi Yahoo grezzi.
 """
 
 from __future__ import annotations
@@ -18,7 +17,6 @@ DROP_KEYS = {
     "periods",
     "regimesMonthly",
     "focusPeriods",
-    "backtest",
     "momentum",
     "drawdown",
     "equityCurve",
@@ -46,6 +44,9 @@ def _strip(value: object) -> object:
                 continue
             if key == "mercati":
                 kept[key] = []
+                continue
+            if key == "backtest" and isinstance(item, dict):
+                kept[key] = _strip({name: value for name, value in item.items() if name not in {"prices", "levels", "daily", "adjustedCloses"}})
                 continue
             kept[key] = _strip(item)
         return kept

@@ -554,10 +554,7 @@ def main() -> None:
         snapshot = attach_narrative(snapshot)
     except Exception as exc:
         print(f"narrativa non generata ({type(exc).__name__})")
-    backtest_path = ROOT / "mobile" / "src" / "data" / "macro_backtest.json"
-    if backtest_path.is_file():
-        backtest = json.loads(backtest_path.read_text(encoding="utf-8"))
-        snapshot["backtest"] = {"showPerformance": bool(backtest.get("showPerformance"))}
+    snapshot["backtest"] = _backtest_block()
     snapshot = _compact_public_snapshot(snapshot)
     PUBLIC_SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
     PUBLIC_SNAPSHOT.write_text(json.dumps(snapshot), encoding="utf-8")
@@ -569,6 +566,20 @@ def main() -> None:
     print(f"pubblicato {PUBLIC_SNAPSHOT}")
     print(f"pubblicato {DATA_SNAPSHOT}")
     print(f"macroGlobal {snapshot.get('macroGlobal', {}).get('available')}")
+
+
+def _backtest_block() -> dict:
+    """Always attach the aggregate backtest. Visibility is not conditional."""
+    block: dict = {"showPerformance": True, "visible": True, "liveFrom": "2026-12-12"}
+    path = ROOT / "mobile" / "src" / "data" / "weekly_path.json"
+    if path.is_file():
+        series = json.loads(path.read_text(encoding="utf-8"))
+        for key in ("prices", "levels", "daily", "adjustedCloses"):
+            series.pop(key, None)
+        block.update(series)
+    block["showPerformance"] = True
+    block["visible"] = True
+    return block
 
 
 def _compact_public_snapshot(snapshot: dict) -> dict:

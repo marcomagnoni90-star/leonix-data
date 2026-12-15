@@ -1,0 +1,38 @@
+Copy these files onto marcomagnoni90-star/leonix-data, same paths, branch main.
+
+1. data-repo/.github/workflows/daily-snapshot.yml
+   -> .github/workflows/daily-snapshot.yml
+   Replaces the workflow. It passes FRED_API_KEY and MISTRAL_API_KEY into update_daily.py and still publishes data/snapshot.json with the repository token.
+
+2. mobile/scripts/update_daily.py
+   -> mobile/scripts/update_daily.py
+   Replaces the script. Euro-area inflation now prefers Eurostat prc_hicp_minr TOTAL (the October 2026 4.0% print) over the older prc_hicp_manr table, and uses FRED CP0000EZ19M086NEST when that series is newer. It then calls daily_narrative.
+
+3. mobile/scripts/daily_narrative.py
+   -> mobile/scripts/daily_narrative.py
+   New file. Same folder as update_daily.py.
+   mobile/scripts/fetch_fred_series.py goes to the same folder. There is one copy of each script.
+
+Secret to add on leonix-data, not in any file:
+GitHub → Settings → Secrets and variables → Actions → New repository secret
+Name: MISTRAL_API_KEY
+Value: the Mistral key. Do not commit it.
+
+FRED_API_KEY is already the secret the workflow reads. Leave it in place.
+
+After the copy, Actions → Snapshot alla chiusura → Run workflow.
+The published data/snapshot.json should contain inflation.EZ.yoy 0.04 (October 2026) and a narrative object.
+
+Public snapshot (only if the secret exists; the public repository is not created by this workflow):
+
+4. mobile/scripts/public_snapshot.py
+   -> mobile/scripts/public_snapshot.py
+   Builds data/snapshot_public.json without Yahoo prices, the equity curve, ETF momentum or drawdown, and backtest metrics.
+
+5. The workflow step "Pubblica lo snapshot pubblico ridotto" runs only when the secret SNAPSHOT_PUBLIC_TOKEN is set.
+   It copies data/snapshot_public.json to marcomagnoni90-star/leonix-snapshot as snapshot.json, in one overwrite commit.
+   If the secret is missing, or the public repository is not reachable, the private snapshot is still published.
+
+Secret to add on leonix-data when the public repository exists:
+Name: SNAPSHOT_PUBLIC_TOKEN
+Value: a token that can push to marcomagnoni90-star/leonix-snapshot. Do not commit it.

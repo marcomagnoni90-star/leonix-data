@@ -4,11 +4,21 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAPSHOT = ROOT / "mobile" / "src" / "data" / "snapshot.json"
+def published_snapshot() -> Path:
+    """This repo bundles mobile/src/data/snapshot.json. leonix-data publishes data/snapshot.json."""
+    bundled = ROOT / "mobile" / "src" / "data" / "snapshot.json"
+    data = ROOT / "data" / "snapshot.json"
+    if bundled.is_file():
+        return bundled
+    return data
 
 
 def test_published_snapshot_has_no_missing_placeholder():
-    snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+    path = published_snapshot()
+    assert path.is_file(), "manca data/snapshot.json o mobile/src/data/snapshot.json"
+    snapshot = json.loads(path.read_text(encoding="utf-8"))
+    assert "backtest" in snapshot
+    assert snapshot["backtest"].get("dates")
     regime = snapshot["regime"]
     blob = json.dumps(regime, ensure_ascii=False).lower()
     assert "dato mancante" not in blob

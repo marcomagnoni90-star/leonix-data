@@ -20,6 +20,6 @@ I risultati simulati sono ipotetici, calcolati a posteriori applicando le regole
 
 Per chi legge in franchi o in euro, il cambio muove il risultato rispetto al dollaro. Non è una copertura.
 
-L'app mostra queste cifre solo se lo Sharpe netto out-of-sample del modello supera quello del 60/40. In questa versione non lo supera, quindi l'app non mostra curve né rendimenti.
+Il confronto storico è sempre visibile, con il modello, lo SPY buy and hold, il 60/40 SPY/AGG e il mix statico a pari volatilità. La visibilità non dipende dall'esito. I criteri sul periodo live restano il metro di giudizio: almeno 12 mesi di dati dal 12 dicembre 2026 e uno Sharpe netto sopra tutti e tre i confronti.
 
-Il backtest storico non dimostra un vantaggio rispetto a un portafoglio fisso. La valutazione avviene sul periodo live, dal 12 dicembre 2026.
+Il backtest storico non dimostra un vantaggio rispetto a un portafoglio fisso. Fuori campione il modello non supera i confronti sullo Sharpe; il suo drawdown massimo è più contenuto. La valutazione avviene sul periodo live, dal 12 dicembre 2026.
