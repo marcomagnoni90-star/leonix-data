@@ -655,4 +655,9 @@ def _with_macro_global(snapshot: dict) -> dict:
 
 
 if __name__ == "__main__":
-    main()
+    from daily_catalogue_job import enabled, run
+
+    if enabled():
+        run(main)
+    else:
+        main()

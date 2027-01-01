@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 import time
 import urllib.parse
 import urllib.request
@@ -245,13 +246,19 @@ def fetch_stooq(symbol: str) -> list[dict] | None:
     return rows or None
 
 
-def fetch(symbol: str) -> dict | None:
-    try:
-        got = fetch_yahoo(symbol)
-        if got and len(got["prices"]) >= 2:
-            return got
-    except Exception as error:
-        print("YAHOO MISS", symbol, type(error).__name__)
+def fetch(symbol: str, keep_cached: bool = False) -> dict | None:
+    for attempt in range(2):
+        try:
+            got = fetch_yahoo(symbol)
+            if got and len(got["prices"]) >= 2:
+                return got
+        except Exception as error:
+            print("YAHOO MISS", symbol, type(error).__name__)
+        if attempt == 0:
+            time.sleep(1)
+    # A transient Yahoo failure must not replace adjusted Yahoo history with another source.
+    if keep_cached:
+        return None
     try:
         rows = fetch_stooq(symbol)
     except Exception as error:
@@ -282,7 +289,7 @@ def previous_catalogue() -> dict:
 def usable(prices: list | None) -> bool:
     if not prices or len(prices) < 2:
         return False
-    return all(isinstance(row.get("adj"), (int, float)) and row["adj"] > 0 and row.get("date") for row in prices)
+    return all(isinstance(row.get("adj"), (int, float)) and math.isfinite(row["adj"]) and row["adj"] > 0 and row.get("date") for row in prices)
 
 
 def main() -> None:
@@ -292,9 +299,21 @@ def main() -> None:
     cached = 0
     missing = []
     for ticker, asset_class, region, sleeve, listing in SPECS:
-        got = fetch(ticker)
-        time.sleep(0.12)
         old = previous.get(ticker) or {}
+        got = fetch(ticker, keep_cached=usable(old.get("prices")) and old.get("priceSource") in (YAHOO_SOURCE, CACHED_SOURCE))
+        time.sleep(0.12)
+        if got and usable(old.get("prices")):
+            old_prices = old["prices"]
+            new_prices = got.get("prices") or []
+            if len(new_prices) < max(2, int(len(old_prices) * 0.8)):
+                print("YAHOO SHORT", ticker)
+                got = None
+            elif usable(new_prices):
+                last_new = datetime.fromisoformat(new_prices[-1]["date"])
+                last_old = datetime.fromisoformat(old_prices[-1]["date"])
+                if (last_old - last_new).days > 31:
+                    print("YAHOO STALE", ticker)
+                    got = None
         if got and usable(got.get("prices")):
             refreshed += 1
             source = got.get("priceSource")
@@ -354,7 +373,7 @@ def main() -> None:
     fx = {}
     old_fx = previous_catalogue().get("fx") or {}
     for pair in ("EURUSD=X", "USDCHF=X", "USDJPY=X", "GBPUSD=X"):
-        got = fetch(pair)
+        got = fetch(pair, keep_cached=usable(old_fx.get(pair)))
         time.sleep(0.12)
         if got and usable(got.get("prices")):
             fx[pair] = got["prices"]
@@ -370,7 +389,7 @@ def main() -> None:
         "fx": fx,
         "instruments": instruments,
     }
-    OUT.write_text(json.dumps(payload), encoding="utf-8")
+    OUT.write_text(json.dumps(payload, allow_nan=False), encoding="utf-8")
     meta = {
         "fetchedAt": payload["fetchedAt"],
         "note": payload["note"],
@@ -379,6 +398,8 @@ def main() -> None:
     }
     META.write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("wrote", len(instruments), "refreshed", refreshed, "cached", cached, "missing", missing, OUT)
+    if SPECS and refreshed == 0:
+        raise SystemExit("No monthly ETF prices refreshed; previous series retained.")
 
 
 if __name__ == "__main__":
